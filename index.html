@@ -343,6 +343,23 @@ footer .fine{margin:16px 0 0; font-size:12.5px; color:rgba(255,255,255,.45); fon
 .add-mini{margin-inline-start:auto; border:2px solid #111; background:var(--y); color:#111; font-family:inherit;
   font-weight:900; font-size:14px; padding:8px 14px; border-radius:11px; cursor:pointer; box-shadow:0 3px 0 #b88600}
 .add-mini:active{box-shadow:0 1px 0 #b88600}
+
+/* customer details in the cart */
+.cust{padding:12px 16px 10px; border-top:1px solid rgba(255,255,255,.12); background:#0b0b0b;
+  display:flex; flex-direction:column; gap:8px}
+.cust-row{display:flex; align-items:center; gap:10px}
+.cust-row span{font-size:13px; font-weight:800; color:rgba(255,255,255,.7); min-width:92px}
+.cust-row input{flex:1; min-width:0; background:#161616; border:1.5px solid rgba(255,255,255,.22);
+  border-radius:11px; color:#fff; font-family:inherit; font-size:15px; font-weight:700; padding:10px 12px; outline:none}
+.cust-row input:focus{border-color:var(--y)}
+.cust-row input::placeholder{color:rgba(255,255,255,.35); font-weight:600}
+/* footer info rows */
+.info{margin:18px auto 0; max-width:430px; display:flex; flex-direction:column; gap:10px}
+.info-row{display:flex; align-items:center; justify-content:center; gap:9px; color:var(--y);
+  font-weight:800; font-size:15px; text-decoration:none}
+.info-row[hidden]{display:none}
+.info-row .ico{color:var(--r); flex:0 0 auto}
+.cartbar.empty .cb-count{background:rgba(255,255,255,.18); color:rgba(255,255,255,.75)}
 </style>
 </head>
 <body>
@@ -404,6 +421,20 @@ footer .fine{margin:16px 0 0; font-size:12.5px; color:rgba(255,255,255,.45); fon
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.4a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .58 3.6 1 1 0 0 1-.25 1z"/></svg>
     <span dir="ltr">0120 623 9906</span>
   </a>
+  <div class="info" id="shopInfo" hidden>
+    <div class="info-row" id="shopHours" hidden>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+      <span data-val></span>
+    </div>
+    <a class="info-row" id="shopMaps" href="#" target="_blank" rel="noopener" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+      <span>اللوكيشن على الخريطة</span>
+    </a>
+    <a class="info-row" id="shopInsta" href="#" target="_blank" rel="noopener" hidden>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <span>إنستجرام</span>
+    </a>
+  </div>
   <p class="fine">هم هم برجر • HUM HUM BURGERS</p>
 </footer>
 
@@ -443,6 +474,11 @@ footer .fine{margin:16px 0 0; font-size:12.5px; color:rgba(255,255,255,.45); fon
     <h2 class="cart-title" id="cartTitle">السلة</h2>
   </div>
   <div class="cart-list" id="cartList"></div>
+  <div class="cust">
+    <label class="cust-row"><span>الاسم</span><input id="custName" type="text" autocomplete="name" placeholder="اسمك"></label>
+    <label class="cust-row"><span>العنوان / الفرع</span><input id="custAddr" type="text" autocomplete="street-address" placeholder="العنوان أو الفرع"></label>
+    <label class="cust-row"><span>ملاحظات</span><input id="custNotes" type="text" placeholder="اختياري"></label>
+  </div>
   <div class="cart-foot">
     <div class="cart-total-row"><span>الإجمالي</span><strong id="cartTotal">0 ج.م</strong></div>
     <a class="btn btn-wa" id="orderBtn" href="https://wa.me/201206239906" target="_blank" rel="noopener">
@@ -453,7 +489,7 @@ footer .fine{margin:16px 0 0; font-size:12.5px; color:rgba(255,255,255,.45); fon
   </div>
 </div>
 
-<div class="cartbar" id="cartbar" hidden>
+<div class="cartbar" id="cartbar">
   <div class="cartbar-inner" id="openCart" role="button" tabindex="0" aria-label="اعرض السلة">
     <span class="cb-count" id="cbCount">0</span>
     <span class="cb-label">السلة</span>
@@ -599,6 +635,29 @@ function loadCart(){
 function saveCart(){ try{ localStorage.setItem(CART_KEY, JSON.stringify(cart)); }catch(e){} }
 
 const priceOf = (it, size) => (it.p !== undefined) ? it.p : (size === "D" ? it.d : it.s);
+
+/* ---- customer details (kept on the device) ---- */
+const CUST_KEY = "humhum_cust_v1";
+let cust = {name:"", addr:"", notes:""};
+try {
+  const c = JSON.parse(localStorage.getItem(CUST_KEY) || "{}");
+  if (c && typeof c === "object"){
+    cust = {name:String(c.name||""), addr:String(c.addr||""), notes:String(c.notes||"")};
+  }
+} catch(e){}
+function saveCust(){ try{ localStorage.setItem(CUST_KEY, JSON.stringify(cust)); }catch(e){} }
+
+/* ---- shop info slots (hours / maps / instagram) ---- */
+const SHOP = { hours:"", maps:"", instagram:"" };
+function renderShop(){
+  const hours = document.getElementById("shopHours");
+  const maps = document.getElementById("shopMaps");
+  const insta = document.getElementById("shopInsta");
+  if (SHOP.hours.trim()){ hours.hidden = false; hours.querySelector("[data-val]").textContent = SHOP.hours.trim(); }
+  if (SHOP.maps.trim()){ maps.hidden = false; maps.href = SHOP.maps.trim(); }
+  if (SHOP.instagram.trim()){ insta.hidden = false; insta.href = SHOP.instagram.trim(); }
+  document.getElementById("shopInfo").hidden = !(SHOP.hours.trim() || SHOP.maps.trim() || SHOP.instagram.trim());
+}
 const sizeWord = s => s === "D" ? "دوبل" : "سنجل";
 const cartCount = () => cart.reduce((n,l) => n + l.qty, 0);
 const cartTotal = () => cart.reduce((n,l) => n + l.qty * priceOf(byId[l.id], l.size), 0);
@@ -609,14 +668,30 @@ function orderText(){
     const size = it.p !== undefined ? "" : " (" + sizeWord(l.size) + ")";
     return "• " + l.qty + " × " + it.name + size + " - " + (l.qty * priceOf(it, l.size)) + " ج.م";
   });
-  return "عايز أطلب من منيو هم هم برجر:\n" + lines.join("\n") + "\n\nالإجمالي: " + cartTotal() + " ج.م";
+  let msg = "عايز أطلب من منيو هم هم برجر:\n" + lines.join("\n") + "\n\nالإجمالي: " + cartTotal() + " ج.م";
+  const name = cust.name.trim(), addr = cust.addr.trim(), notes = cust.notes.trim();
+  if (name) msg += "\n\nالاسم: " + name;
+  if (addr) msg += "\nالعنوان: " + addr;
+  if (notes) msg += "\nملاحظات: " + notes;
+  return msg;
+}
+
+function updateOrderLink(){
+  const ob = document.getElementById("orderBtn");
+  if (cart.length){
+    ob.href = WA + "?text=" + encodeURIComponent(orderText());
+    ob.classList.remove("off");
+  } else {
+    ob.removeAttribute("href");
+    ob.classList.add("off");
+  }
 }
 
 function renderCart(){
   const n = cartCount();
   document.getElementById("cbCount").textContent = n;
   document.getElementById("cbTotal").textContent = cartTotal() + " ج.م";
-  document.getElementById("cartbar").hidden = (n === 0);
+  document.getElementById("cartbar").classList.toggle("empty", n === 0);
 
   const list = document.getElementById("cartList");
   if (!cart.length){
@@ -638,14 +713,7 @@ function renderCart(){
   }
 
   document.getElementById("cartTotal").textContent = cartTotal() + " ج.م";
-  const ob = document.getElementById("orderBtn");
-  if (cart.length){
-    ob.href = WA + "?text=" + encodeURIComponent(orderText());
-    ob.classList.remove("off");
-  } else {
-    ob.removeAttribute("href");
-    ob.classList.add("off");
-  }
+  updateOrderLink();
   document.getElementById("clearBtn").hidden = !cart.length;
 }
 
@@ -785,8 +853,26 @@ openCartBtn.addEventListener("keydown", function(e){
   if (e.key === "Enter" || e.key === " "){ e.preventDefault(); goCart(); }
 });
 
+["custName","custAddr","custNotes"].forEach(function(id){
+  const el = document.getElementById(id);
+  const key = id === "custName" ? "name" : (id === "custAddr" ? "addr" : "notes");
+  el.value = cust[key] || "";
+  el.addEventListener("input", function(){
+    cust[key] = el.value;
+    saveCust();
+    if (cart.length) updateOrderLink();
+  });
+});
+
 document.getElementById("orderBtn").addEventListener("click", function(e){
   if (!cart.length){ e.preventDefault(); return; }
+  if (!cust.name.trim() || !cust.addr.trim()){
+    e.preventDefault();
+    const missing = !cust.name.trim() ? "custName" : "custAddr";
+    toast(missing === "custName" ? "اكتب اسمك الأول" : "اكتب العنوان أو الفرع");
+    document.getElementById(missing).focus();
+    return;
+  }
   // the order is handed to WhatsApp; empty the cart so the next order starts fresh
   setTimeout(function(){
     cart = []; saveCart(); renderCart(); clearHash(); hideCart();
@@ -810,6 +896,7 @@ if ("IntersectionObserver" in window){
 }
 tabs.forEach(t => t.addEventListener("click", function(){ setTab(t.getAttribute("href").slice(1)); }));
 
+renderShop();
 renderCart();
 sync();
 </script>
