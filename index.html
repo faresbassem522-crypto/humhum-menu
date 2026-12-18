@@ -340,9 +340,9 @@ footer .fine{margin:16px 0 0; font-size:12.5px; color:rgba(255,255,255,.45); fon
   justify-content:center; cursor:pointer}
 .qbtn-s:active{background:#efefef}
 .qnum-s{min-width:26px; text-align:center; font-weight:900; font-size:16px; color:#111}
-.btn-add{margin-inline-start:auto; border:2px solid #111; background:var(--y); color:#111; font-family:inherit;
+.add-mini{margin-inline-start:auto; border:2px solid #111; background:var(--y); color:#111; font-family:inherit;
   font-weight:900; font-size:14px; padding:8px 14px; border-radius:11px; cursor:pointer; box-shadow:0 3px 0 #b88600}
-.btn-add:active{box-shadow:0 1px 0 #b88600}
+.add-mini:active{box-shadow:0 1px 0 #b88600}
 </style>
 </head>
 <body>
@@ -532,7 +532,7 @@ function simpleRow(it){
       '<button class="qbtn-s" type="button" data-sm="-" aria-label="قلل كمية ' + it.name + '">−</button>' +
       '<span class="qnum-s" data-q>' + 1 + '</span>' +
       '<button class="qbtn-s" type="button" data-sm="+" aria-label="زود كمية ' + it.name + '">+</button>' +
-      '<button class="btn-add" type="button" data-add aria-label="أضف ' + it.name + ' للسلة">أضف للسلة</button>' +
+      '<button class="add-mini" type="button" data-add aria-label="أضف ' + it.name + ' للسلة">أضف للسلة</button>' +
     '</div>';
   return li;
 }
