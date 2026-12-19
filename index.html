@@ -526,13 +526,14 @@ footer .share-btn{margin-top:10px; width:100%; max-width:340px; font-size:16px; 
   <div class="cust" id="cust">
     <button class="cust-toggle" id="custToggle" type="button" aria-expanded="false" aria-controls="custFields">
       <span class="ct-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5zm0 2.1c-4.2 0-7 2.1-7 4.7V20h14v-1.7c0-2.6-2.8-4.7-7-4.7z"/></svg></span>
-      <span class="ct-label">الاسم والعنوان</span>
+      <span class="ct-label">الاسم والعنوان والموبايل</span>
       <span class="ct-state" id="custState">مش متسجلة</span>
       <span class="ct-chev" aria-hidden="true">▾</span>
     </button>
     <div class="cust-fields" id="custFields">
       <label class="cust-row"><span>الاسم</span><input id="custName" type="text" autocomplete="name" placeholder="اسمك"></label>
       <label class="cust-row"><span>العنوان</span><input id="custAddr" type="text" autocomplete="street-address" placeholder="العنوان"></label>
+      <label class="cust-row"><span>الموبايل</span><input id="custPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></label>
       <label class="cust-row"><span>ملاحظات</span><input id="custNotes" type="text" placeholder="اختياري"></label>
     </div>
   </div>
@@ -698,11 +699,11 @@ const priceOf = (it, size) => (it.p !== undefined) ? it.p : (size === "D" ? it.d
 
 /* ---- customer details (kept on the device) ---- */
 const CUST_KEY = "humhum_cust_v1";
-let cust = {name:"", addr:"", notes:""};
+let cust = {name:"", addr:"", phone:"", notes:""};
 try {
   const c = JSON.parse(localStorage.getItem(CUST_KEY) || "{}");
   if (c && typeof c === "object"){
-    cust = {name:String(c.name||""), addr:String(c.addr||""), notes:String(c.notes||"")};
+    cust = {name:String(c.name||""), addr:String(c.addr||""), phone:String(c.phone||""), notes:String(c.notes||"")};
   }
 } catch(e){}
 function saveCust(){ try{ localStorage.setItem(CUST_KEY, JSON.stringify(cust)); }catch(e){} }
@@ -729,9 +730,10 @@ function orderText(){
     return "• " + l.qty + " × " + it.name + size + " - " + (l.qty * priceOf(it, l.size)) + " ج.م";
   });
   let msg = "عايز أطلب من منيو هم هم برجر:\n" + lines.join("\n") + "\n\nالإجمالي: " + cartTotal() + " ج.م";
-  const name = cust.name.trim(), addr = cust.addr.trim(), notes = cust.notes.trim();
+  const name = cust.name.trim(), addr = cust.addr.trim(), phone = cust.phone.trim(), notes = cust.notes.trim();
   if (name) msg += "\n\nالاسم: " + name;
   if (addr) msg += "\nالعنوان: " + addr;
+  if (phone) msg += "\nالموبايل: " + phone;
   if (notes) msg += "\nملاحظات: " + notes;
   return msg;
 }
@@ -920,9 +922,9 @@ openCartBtn.addEventListener("keydown", function(e){
   if (e.key === "Enter" || e.key === " "){ e.preventDefault(); goCart(); }
 });
 
-["custName","custAddr","custNotes"].forEach(function(id){
+["custName","custAddr","custPhone","custNotes"].forEach(function(id){
   const el = document.getElementById(id);
-  const key = id === "custName" ? "name" : (id === "custAddr" ? "addr" : "notes");
+  const key = id === "custName" ? "name" : (id === "custAddr" ? "addr" : (id === "custPhone" ? "phone" : "notes"));
   el.value = cust[key] || "";
   el.addEventListener("input", function(){
     cust[key] = el.value;
@@ -939,9 +941,9 @@ function setCustOpen(open){
 }
 function renderCustState(){
   const chip = document.getElementById("custState");
-  const n = cust.name.trim(), a = cust.addr.trim();
-  if (n && a){ chip.textContent = "متسجلة ✓"; chip.className = "ct-state ok"; }
-  else if (n || a){ chip.textContent = "ناقصة"; chip.className = "ct-state warn"; }
+  const n = cust.name.trim(), a = cust.addr.trim(), p = cust.phone.trim();
+  if (n && a && p){ chip.textContent = "متسجلة ✓"; chip.className = "ct-state ok"; }
+  else if (n || a || p){ chip.textContent = "ناقصة"; chip.className = "ct-state warn"; }
   else { chip.textContent = "مش متسجلة"; chip.className = "ct-state"; }
 }
 document.getElementById("custToggle").addEventListener("click", function(){
@@ -952,12 +954,12 @@ renderCustState();
 
 document.getElementById("orderBtn").addEventListener("click", function(e){
   if (!cart.length){ e.preventDefault(); return; }
-  if (!cust.name.trim() || !cust.addr.trim()){
+  if (!cust.name.trim() || !cust.addr.trim() || !cust.phone.trim()){
     e.preventDefault();
-    const missing = !cust.name.trim() ? "custName" : "custAddr";
+    const missing = !cust.name.trim() ? "custName" : (!cust.addr.trim() ? "custAddr" : "custPhone");
     setCustOpen(true);
     renderCustState();
-    toast(missing === "custName" ? "اكتب اسمك الأول" : "اكتب العنوان");
+    toast(missing === "custName" ? "اكتب اسمك الأول" : (missing === "custAddr" ? "اكتب العنوان" : "اكتب رقم الموبايل"));
     const field = document.getElementById(missing);
     setTimeout(function(){ field.focus({preventScroll:false}); }, 60);
     return;
