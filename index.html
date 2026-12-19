@@ -360,9 +360,22 @@ footer .fine{margin:16px 0 0; font-size:12.5px; color:rgba(255,255,255,.45); fon
   font-weight:900; font-size:14px; padding:8px 14px; border-radius:11px; cursor:pointer; box-shadow:0 3px 0 #b88600}
 .add-mini:active{box-shadow:0 1px 0 #b88600}
 
-/* customer details in the cart */
-.cust{padding:12px 16px 10px; border-top:1px solid rgba(255,255,255,.12); background:#0b0b0b;
-  display:flex; flex-direction:column; gap:8px}
+/* customer details in the cart - one collapsed bar until the customer opens it */
+.cust{padding:8px 16px 8px; border-top:1px solid rgba(255,255,255,.12); background:#0b0b0b}
+.cust-toggle{display:flex; align-items:center; gap:9px; width:100%; max-width:430px; margin:0 auto;
+  background:#161616; border:1.5px solid rgba(255,255,255,.18); border-radius:13px; color:#fff;
+  font-family:inherit; font-size:14.5px; font-weight:800; padding:11px 13px; cursor:pointer; text-align:start}
+.cust-toggle:active{background:#1e1e1e}
+.ct-ico{color:var(--y); display:flex; flex:0 0 auto}
+.ct-ico .ico{width:18px; height:18px; flex:0 0 18px}
+.ct-label{flex:0 0 auto}
+.ct-state{margin-inline-start:auto; font-size:12.5px; font-weight:800; color:rgba(255,255,255,.5); white-space:nowrap}
+.ct-state.ok{color:#43d17a}
+.ct-state.warn{color:var(--y)}
+.ct-chev{flex:0 0 auto; color:rgba(255,255,255,.6); font-size:13px; line-height:1; transition:transform .15s}
+.cust.open .ct-chev{transform:rotate(180deg)}
+.cust-fields{display:none; flex-direction:column; gap:8px; margin-top:9px}
+.cust.open .cust-fields{display:flex}
 .cust-row{display:flex; align-items:center; gap:10px; max-width:430px; margin:0 auto; width:100%}
 .cust-row span{font-size:13px; font-weight:800; color:rgba(255,255,255,.7); min-width:92px}
 .cust-row input{flex:1; min-width:0; background:#161616; border:1.5px solid rgba(255,255,255,.22);
@@ -508,10 +521,18 @@ footer .share-btn{margin-top:10px; width:100%; max-width:340px; font-size:16px; 
     <h2 class="cart-title" id="cartTitle">السلة</h2>
   </div>
   <div class="cart-list" id="cartList"></div>
-  <div class="cust">
-    <label class="cust-row"><span>الاسم</span><input id="custName" type="text" autocomplete="name" placeholder="اسمك"></label>
-    <label class="cust-row"><span>العنوان</span><input id="custAddr" type="text" autocomplete="street-address" placeholder="العنوان"></label>
-    <label class="cust-row"><span>ملاحظات</span><input id="custNotes" type="text" placeholder="اختياري"></label>
+  <div class="cust" id="cust">
+    <button class="cust-toggle" id="custToggle" type="button" aria-expanded="false" aria-controls="custFields">
+      <span class="ct-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5zm0 2.1c-4.2 0-7 2.1-7 4.7V20h14v-1.7c0-2.6-2.8-4.7-7-4.7z"/></svg></span>
+      <span class="ct-label">الاسم والعنوان</span>
+      <span class="ct-state" id="custState">مش متسجلة</span>
+      <span class="ct-chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="cust-fields" id="custFields">
+      <label class="cust-row"><span>الاسم</span><input id="custName" type="text" autocomplete="name" placeholder="اسمك"></label>
+      <label class="cust-row"><span>العنوان</span><input id="custAddr" type="text" autocomplete="street-address" placeholder="العنوان"></label>
+      <label class="cust-row"><span>ملاحظات</span><input id="custNotes" type="text" placeholder="اختياري"></label>
+    </div>
   </div>
   <div class="cart-foot">
     <div class="cart-total-row"><span>الإجمالي</span><strong id="cartTotal">0 ج.م</strong></div>
@@ -800,6 +821,8 @@ function hideSheet(){
 }
 function showCart(){
   renderCart();
+  setCustOpen(false);
+  renderCustState();
   sheet.classList.remove("open");
   sheet.setAttribute("aria-hidden", "true");
   cartSheet.classList.add("open");
@@ -894,17 +917,39 @@ openCartBtn.addEventListener("keydown", function(e){
   el.addEventListener("input", function(){
     cust[key] = el.value;
     saveCust();
+    renderCustState();
     if (cart.length) updateOrderLink();
   });
 });
+
+/* the details block stays collapsed until the customer opens it */
+function setCustOpen(open){
+  document.getElementById("cust").classList.toggle("open", !!open);
+  document.getElementById("custToggle").setAttribute("aria-expanded", open ? "true" : "false");
+}
+function renderCustState(){
+  const chip = document.getElementById("custState");
+  const n = cust.name.trim(), a = cust.addr.trim();
+  if (n && a){ chip.textContent = "متسجلة ✓"; chip.className = "ct-state ok"; }
+  else if (n || a){ chip.textContent = "ناقصة"; chip.className = "ct-state warn"; }
+  else { chip.textContent = "مش متسجلة"; chip.className = "ct-state"; }
+}
+document.getElementById("custToggle").addEventListener("click", function(){
+  setCustOpen(!document.getElementById("cust").classList.contains("open"));
+});
+setCustOpen(false);
+renderCustState();
 
 document.getElementById("orderBtn").addEventListener("click", function(e){
   if (!cart.length){ e.preventDefault(); return; }
   if (!cust.name.trim() || !cust.addr.trim()){
     e.preventDefault();
     const missing = !cust.name.trim() ? "custName" : "custAddr";
+    setCustOpen(true);
+    renderCustState();
     toast(missing === "custName" ? "اكتب اسمك الأول" : "اكتب العنوان");
-    document.getElementById(missing).focus();
+    const field = document.getElementById(missing);
+    setTimeout(function(){ field.focus({preventScroll:false}); }, 60);
     return;
   }
   // the order is handed to WhatsApp; empty the cart so the next order starts fresh
