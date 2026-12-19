@@ -275,6 +275,7 @@ footer .fine{margin:16px 0 0; font-size:12.5px; color:rgba(255,255,255,.45); fon
   font-size:17px; padding:14px 18px; border-radius:14px; font-weight:900; cursor:pointer;
 }
 .btn-add:active{transform:translateY(2px); box-shadow:0 2px 0 #000}
+.btn-add:disabled, .add-mini:disabled{opacity:.45; box-shadow:none; cursor:not-allowed; filter:grayscale(.35)}
 
 /* ---------- CART BAR ---------- */
 .cartbar{
@@ -614,7 +615,7 @@ SIDES.concat(EXTRAS).forEach(it => { byId[it.id] = it; SIMPLE[it.id] = it; });
 
 const rowQty = {};
 function simpleRow(it){
-  rowQty[it.id] = 1;
+  rowQty[it.id] = 0;
   const li = document.createElement("li");
   li.className = "item-row";
   li.dataset.id = it.id;
@@ -622,9 +623,9 @@ function simpleRow(it){
     '<div class="ir-top"><span class="ir-name">' + it.name + '</span><span class="dots"></span><span class="num">' + it.p + '</span></div>' +
     '<div class="ir-act">' +
       '<button class="qbtn-s" type="button" data-sm="-" aria-label="قلل كمية ' + it.name + '">−</button>' +
-      '<span class="qnum-s" data-q>' + 1 + '</span>' +
+      '<span class="qnum-s" data-q>' + 0 + '</span>' +
       '<button class="qbtn-s" type="button" data-sm="+" aria-label="زود كمية ' + it.name + '">+</button>' +
-      '<button class="add-mini" type="button" data-add aria-label="أضف ' + it.name + ' للسلة">أضف للسلة</button>' +
+      '<button class="add-mini" type="button" data-add aria-label="أضف ' + it.name + ' للسلة" disabled>أضف للسلة</button>' +
     '</div>';
   return li;
 }
@@ -645,13 +646,16 @@ document.querySelector(".lists").addEventListener("click", function(e){
   if (!row) return;
   const id = row.dataset.id;
   if (b.dataset.sm === "+"){ rowQty[id] = Math.min(20, rowQty[id] + 1); }
-  else if (b.dataset.sm === "-"){ rowQty[id] = Math.max(1, rowQty[id] - 1); }
+  else if (b.dataset.sm === "-"){ rowQty[id] = Math.max(0, rowQty[id] - 1); }
   else if (b.hasAttribute("data-add")){
+    if (rowQty[id] < 1) return;
     addSimple(id, rowQty[id]);
     toast("تمت إضافة " + SIMPLE[id].name + " للسلة ✓");
-    rowQty[id] = 1;
+    rowQty[id] = 0;
   } else return;
   row.querySelector("[data-q]").textContent = rowQty[id];
+  const miniAdd = row.querySelector("[data-add]");
+  if (miniAdd) miniAdd.disabled = rowQty[id] < 1;
 });
 
 const EXPAND = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5"/></svg>';
@@ -778,7 +782,7 @@ const sheet = document.getElementById("sheet");
 const cartSheet = document.getElementById("cartSheet");
 const closeBtn = document.getElementById("closeBtn");
 const cartClose = document.getElementById("cartClose");
-let lastFocus = null, curItem = null, selSize = "S", selQty = 1;
+let lastFocus = null, curItem = null, selSize = "S", selQty = 0;
 
 function lockBody(){
   const on = sheet.classList.contains("open") || cartSheet.classList.contains("open");
@@ -794,10 +798,12 @@ function renderPicker(){
   dBtn.classList.toggle("on", selSize === "D");
   document.getElementById("qNum").textContent = selQty;
   document.getElementById("addTotal").textContent = priceOf(curItem, selSize) * selQty;
+  const addBtnEl = document.getElementById("addBtn");
+  addBtnEl.disabled = selQty < 1;
 }
 
 function fill(it){
-  curItem = it; selSize = "S"; selQty = 1;
+  curItem = it; selSize = "S"; selQty = 0;
   document.getElementById("sheetImg").src = IMGS[it.img];
   document.getElementById("sheetImg").alt = it.name;
   document.getElementById("sheetName").textContent = it.name;
@@ -855,7 +861,7 @@ function closeSheet(){
 function closeCart(){ clearHash(); hideCart(); }
 
 function addToCart(){
-  if (!curItem) return;
+  if (!curItem || selQty < 1) return;
   const line = cart.find(l => l.id === curItem.id && l.size === selSize);
   if (line) line.qty = Math.min(99, line.qty + selQty);
   else cart.push({id: curItem.id, size: selSize, qty: selQty});
@@ -884,7 +890,7 @@ window.addEventListener("hashchange", sync);
 
 document.getElementById("sizeS").addEventListener("click", function(){ selSize = "S"; renderPicker(); });
 document.getElementById("sizeD").addEventListener("click", function(){ selSize = "D"; renderPicker(); });
-document.getElementById("qMinus").addEventListener("click", function(){ selQty = Math.max(1, selQty - 1); renderPicker(); });
+document.getElementById("qMinus").addEventListener("click", function(){ selQty = Math.max(0, selQty - 1); renderPicker(); });
 document.getElementById("qPlus").addEventListener("click", function(){ selQty = Math.min(20, selQty + 1); renderPicker(); });
 document.getElementById("addBtn").addEventListener("click", addToCart);
 
@@ -894,7 +900,10 @@ document.getElementById("cartList").addEventListener("click", function(e){
   if (b.dataset.plus !== undefined){
     const i = +b.dataset.plus; cart[i].qty = Math.min(99, cart[i].qty + 1); saveCart(); renderCart();
   } else if (b.dataset.minus !== undefined){
-    const i = +b.dataset.minus; cart[i].qty = Math.max(1, cart[i].qty - 1); saveCart(); renderCart();
+    const i = +b.dataset.minus;
+    if (cart[i].qty <= 1) cart.splice(i, 1);
+    else cart[i].qty = Math.max(1, cart[i].qty - 1);
+    saveCart(); renderCart();
   } else if (b.dataset.del !== undefined){
     cart.splice(+b.dataset.del, 1); saveCart(); renderCart();
   }
